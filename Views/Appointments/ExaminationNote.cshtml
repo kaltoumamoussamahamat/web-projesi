@@ -1,0 +1,49 @@
+@model ExaminationNoteViewModel
+@{
+    ViewData["Title"] = "Muayene Notu";
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-7">
+        <div class="card border-0 shadow-sm">
+            <div class="card-body p-4">
+                <h3 class="fw-bold text-primary mb-1"><i class="bi bi-journal-medical me-2"></i>Muayene Notu</h3>
+                <p class="text-muted small mb-4">
+                    <strong>@Model.PetName</strong> (@Model.OwnerName) &bull; @Model.ServiceName &bull; @Model.AppointmentDateText
+                </p>
+
+                <form asp-action="ExaminationNote" method="post">
+                    <input type="hidden" asp-for="AppointmentId" />
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small"></div>
+
+                    <div class="mb-3">
+                        <label asp-for="Diagnosis" class="form-label"></label>
+                        <input asp-for="Diagnosis" class="form-control" placeholder="Ör. Rutin kontrol — sağlıklı" />
+                        <span asp-validation-for="Diagnosis" class="text-danger small"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Treatment" class="form-label"></label>
+                        <textarea asp-for="Treatment" class="form-control" rows="2" placeholder="Uygulanan ilaç, aşı veya reçete..."></textarea>
+                        <span asp-validation-for="Treatment" class="text-danger small"></span>
+                    </div>
+
+                    <div class="mb-4">
+                        <label asp-for="Notes" class="form-label"></label>
+                        <textarea asp-for="Notes" class="form-control" rows="4" placeholder="Detaylı muayene bulguları ve takip önerileri..."></textarea>
+                        <span asp-validation-for="Notes" class="text-danger small"></span>
+                    </div>
+
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-primary">Kaydet ve Randevuyu Tamamla</button>
+                        <a class="btn btn-outline-secondary" asp-action="Details" asp-route-id="@Model.AppointmentId">İptal</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

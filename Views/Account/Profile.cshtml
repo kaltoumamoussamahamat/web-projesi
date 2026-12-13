@@ -1,0 +1,96 @@
+@model ProfileViewModel
+@{
+    ViewData["Title"] = "Profilim ve MCP Anahtarı";
+}
+
+<div class="row g-4">
+    <div class="col-lg-5">
+        <div class="card border-0 shadow-sm">
+            <div class="card-body p-4">
+                <h4 class="fw-bold text-success mb-3"><i class="bi bi-person-circle me-2"></i>Profil Bilgileri</h4>
+                <div class="mb-3">
+                    @foreach (var role in Model.Roles)
+                    {
+                        <span class="badge bg-success me-1">@role</span>
+                    }
+                </div>
+                <form asp-action="Profile" method="post">
+                    <div asp-validation-summary="ModelOnly" class="text-danger small mb-2"></div>
+                    <div class="mb-3">
+                        <label asp-for="Email" class="form-label"></label>
+                        <input asp-for="Email" class="form-control" disabled />
+                    </div>
+                    <div class="mb-3">
+                        <label asp-for="FullName" class="form-label"></label>
+                        <input asp-for="FullName" class="form-control" />
+                        <span asp-validation-for="FullName" class="text-danger small"></span>
+                    </div>
+                    <div class="mb-3">
+                        <label asp-for="PhoneNumber" class="form-label"></label>
+                        <input asp-for="PhoneNumber" class="form-control" />
+                        <span asp-validation-for="PhoneNumber" class="text-danger small"></span>
+                    </div>
+                    <button type="submit" class="btn btn-success">Bilgileri Güncelle</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-7">
+        <div class="card border-0 shadow-sm">
+            <div class="card-body p-4">
+                <h4 class="fw-bold text-success mb-2"><i class="bi bi-robot me-2"></i>MCP Yapay Zekâ Bağlantısı</h4>
+                <p class="text-muted small">
+                    MCP Inspector, Claude Desktop veya VS Code üzerinden <code>@Model.McpEndpointUrl</code> ucuna bağlanmak için
+                    kişisel API anahtarınızı kullanabilirsiniz. Tüm MCP araçları yalnızca sizin hesabınızın yetkisi dahilindeki verileri döndürür.
+                </p>
+
+                @if (!string.IsNullOrEmpty(Model.NewlyGeneratedMcpApiKey))
+                {
+                    <div class="alert alert-warning border-warning">
+                        <div class="fw-bold mb-1"><i class="bi bi-key-fill me-1"></i>Yeni MCP API Anahtarınız (Tek Seferlik Gösterim):</div>
+                        <div class="input-group my-2">
+                            <input type="text" id="mcpKeyInput" class="form-control font-monospace" value="@Model.NewlyGeneratedMcpApiKey" readonly />
+                            <button class="btn btn-outline-dark" type="button" onclick="navigator.clipboard.writeText(document.getElementById('mcpKeyInput').value)">
+                                Kopyala
+                            </button>
+                        </div>
+                        <div class="small">
+                            <strong>Header:</strong> <code>Authorization: Bearer @Model.NewlyGeneratedMcpApiKey</code>
+                        </div>
+                    </div>
+                }
+                else if (!string.IsNullOrEmpty(Model.McpApiKeyPrefix))
+                {
+                    <div class="alert alert-light border small">
+                        Aktif anahtar öneki: <code>@Model.McpApiKeyPrefix</code> (Güvenlik nedeniyle hash olarak saklanır. Yenisini üretmek için aşağıdaki butonu kullanın.)
+                    </div>
+                }
+                else
+                {
+                    <div class="alert alert-info small">Henüz bir MCP API anahtarınız yok. Aşağıdan oluşturabilirsiniz.</div>
+                }
+
+                <form asp-action="GenerateMcpKey" method="post" class="mb-4">
+                    <button type="submit" class="btn btn-outline-success">
+                        <i class="bi bi-arrow-repeat me-1"></i>
+                        @(string.IsNullOrEmpty(Model.McpApiKeyPrefix) ? "MCP API Anahtarı Oluştur" : "Yeni Anahtar Oluştur (Eskisini İptal Eder)")
+                    </button>
+                </form>
+
+                <h6 class="fw-bold">Sunulan MCP Araçları</h6>
+                <ul class="small text-muted mb-0">
+                    <li><code>hizmet_listesi(klinikId?)</code> — Aktif klinik hizmetlerini ve ID'lerini listeler.</li>
+                    <li><code>uygun_saatler(hizmetId, tarih, klinikId?)</code> — Seçilen gün ve hizmet için boş hekim/saatleri getirir.</li>
+                    <li><code>asi_takvimi(hayvanAdi)</code> — Evcil hayvanınızın geçmiş ve yaklaşan aşılarını döner.</li>
+                    <li><code>randevu_olustur(hayvanAdi, hizmetId, veterinerId, tarih, saat, notlar?)</code> — Yeni "Bekliyor" randevusu oluşturur, çakışma varsa sebebini açıklar.</li>
+                    <li><code>randevularim(durum?)</code> — Kendi randevularınızı listeler.</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

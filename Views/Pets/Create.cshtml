@@ -1,0 +1,75 @@
+@model PetFormViewModel
+@{
+    ViewData["Title"] = Model.Id == 0 ? "Evcil Hayvan Ekle" : "Evcil Hayvan Düzenle";
+    var action = Model.Id == 0 ? "Create" : "Edit";
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-7">
+        <div class="card border-0 shadow-sm">
+            <div class="card-body p-4">
+                <h3 class="fw-bold text-success mb-4">@ViewData["Title"]</h3>
+                <form asp-action="@action" method="post" enctype="multipart/form-data">
+                    @if (Model.Id != 0)
+                    {
+                        <input type="hidden" asp-for="Id" />
+                    }
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small"></div>
+
+                    <div class="mb-3">
+                        <label asp-for="Name" class="form-label"></label>
+                        <input asp-for="Name" class="form-control" placeholder="Ör. Pamuk" />
+                        <span asp-validation-for="Name" class="text-danger small"></span>
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label asp-for="Species" class="form-label"></label>
+                            <input asp-for="Species" class="form-control" placeholder="Kedi, Köpek, Kuş..." />
+                            <span asp-validation-for="Species" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="Breed" class="form-label"></label>
+                            <input asp-for="Breed" class="form-control" placeholder="British Shorthair, Golden Retriever..." />
+                            <span asp-validation-for="Breed" class="text-danger small"></span>
+                        </div>
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label asp-for="BirthDate" class="form-label"></label>
+                            <input asp-for="BirthDate" type="date" class="form-control" />
+                            <span asp-validation-for="BirthDate" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="WeightKg" class="form-label"></label>
+                            <input asp-for="WeightKg" class="form-control" />
+                            <span asp-validation-for="WeightKg" class="text-danger small"></span>
+                        </div>
+                    </div>
+
+                    <div class="mb-4">
+                        <label asp-for="PhotoFile" class="form-label"></label>
+                        <input asp-for="PhotoFile" type="file" accept=".jpg,.jpeg,.png,.webp" class="form-control" />
+                        <span asp-validation-for="PhotoFile" class="text-danger small"></span>
+                        @if (!string.IsNullOrEmpty(Model.ExistingPhotoPath))
+                        {
+                            <div class="mt-2">
+                                <img src="@Model.ExistingPhotoPath" alt="@Model.Name" class="pet-avatar border" />
+                            </div>
+                        }
+                    </div>
+
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-success">Kaydet</button>
+                        <a class="btn btn-outline-secondary" asp-action="Index">İptal</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

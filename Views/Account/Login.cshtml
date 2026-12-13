@@ -1,0 +1,51 @@
+@model LoginViewModel
+@{
+    ViewData["Title"] = "Giriş Yap";
+}
+
+<div class="row justify-content-center">
+    <div class="col-md-6 col-lg-5">
+        <div class="card shadow-sm border-0">
+            <div class="card-body p-4">
+                <h3 class="fw-bold text-success mb-1">Giriş Yap</h3>
+                <p class="text-muted small mb-4">Hesabınızla sisteme giriş yapın.</p>
+
+                <form asp-action="Login" method="post">
+                    <input type="hidden" asp-for="ReturnUrl" />
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small"></div>
+
+                    <div class="mb-3">
+                        <label asp-for="Email" class="form-label"></label>
+                        <input asp-for="Email" class="form-control" placeholder="e-posta@sakarya.edu.tr" />
+                        <span asp-validation-for="Email" class="text-danger small"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Password" class="form-label"></label>
+                        <input asp-for="Password" class="form-control" />
+                        <span asp-validation-for="Password" class="text-danger small"></span>
+                    </div>
+
+                    <div class="form-check mb-4">
+                        <input asp-for="RememberMe" class="form-check-input" />
+                        <label asp-for="RememberMe" class="form-check-label"></label>
+                    </div>
+
+                    <button type="submit" class="btn btn-success w-100 fw-semibold">Giriş Yap</button>
+                </form>
+
+                <hr class="my-4" />
+                <div class="bg-light rounded p-3 small text-muted">
+                    <div class="fw-bold text-dark mb-1">Demo Test Hesapları:</div>
+                    <div><strong>Üye:</strong> ali@ornek.com / <code>uye123</code></div>
+                    <div><strong>Üye 2 (IDOR testi):</strong> elif@ornek.com / <code>uye123</code></div>
+                    <div><strong>Veteriner:</strong> ayse.kaya@patidostu.vet / <code>vet123</code></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

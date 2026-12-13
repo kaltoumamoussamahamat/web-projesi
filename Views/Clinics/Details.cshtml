@@ -1,0 +1,65 @@
+@model Clinic
+@{
+    ViewData["Title"] = Model.Name;
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h2 class="fw-bold text-success mb-0">@Model.Name</h2>
+        <p class="text-muted small mb-0">@Model.Address</p>
+    </div>
+    <div class="d-flex gap-2">
+        @if (User.IsInRole(RoleNames.Admin))
+        {
+            <a class="btn btn-outline-primary btn-sm" asp-action="Edit" asp-route-id="@Model.Id">Düzenle</a>
+        }
+        <a class="btn btn-outline-secondary btn-sm" asp-action="Index">Geri Dön</a>
+    </div>
+</div>
+
+<div class="card border-0 shadow-sm mb-4">
+    <div class="card-body row g-3">
+        <div class="col-md-4"><strong>Telefon:</strong> @Model.Phone</div>
+        <div class="col-md-4"><strong>E-Posta:</strong> @(Model.Email ?? "-")</div>
+        <div class="col-md-4"><strong>Çalışma Saatleri:</strong> @Model.WorkingDays (@Model.OpeningTime.ToString("HH:mm") - @Model.ClosingTime.ToString("HH:mm"))</div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-6">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-header bg-white fw-bold">Sunulan Hizmetler (@Model.Services.Count)</div>
+            <div class="list-group list-group-flush">
+                @foreach (var s in Model.Services)
+                {
+                    <div class="list-group-item d-flex justify-content-between align-items-center">
+                        <div>
+                            <div class="fw-semibold">@s.Name</div>
+                            <small class="text-muted">@s.DurationMinutes dk &bull; @s.Description</small>
+                        </div>
+                        <span class="badge bg-success fs-6">@s.Price.ToString("N0") ₺</span>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-header bg-white fw-bold">Görevli Veteriner Hekimler (@Model.Veterinarians.Count)</div>
+            <div class="list-group list-group-flush">
+                @foreach (var v in Model.Veterinarians)
+                {
+                    <a class="list-group-item list-group-item-action d-flex justify-content-between align-items-center"
+                       asp-controller="Veterinarians" asp-action="Details" asp-route-id="@v.Id">
+                        <div>
+                            <div class="fw-semibold">@v.FullName</div>
+                            <small class="text-muted">@v.Specialization</small>
+                        </div>
+                        <i class="bi bi-chevron-right text-muted"></i>
+                    </a>
+                }
+            </div>
+        </div>
+    </div>
+</div>

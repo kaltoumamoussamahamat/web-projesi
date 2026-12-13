@@ -1,0 +1,43 @@
+@model Appointment
+@{
+    ViewData["Title"] = $"Randevu Düzenle #{Model.Id}";
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-7">
+        <div class="card border-0 shadow-sm">
+            <div class="card-body p-4">
+                <h3 class="fw-bold text-success mb-1">Randevu Düzenle #@Model.Id</h3>
+                <p class="text-muted small mb-4">
+                    @Model.Pet?.Name &bull; @Model.Service?.Name (@Model.DurationMinutes dk) &bull; @Model.Veterinarian?.FullName
+                </p>
+
+                <form asp-action="Edit" method="post">
+                    <input type="hidden" name="id" value="@Model.Id" />
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small"></div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label" for="appointmentDate">Randevu Tarihi</label>
+                            <input type="date" id="appointmentDate" name="appointmentDate" value="@Model.AppointmentDate.ToString("yyyy-MM-dd")" class="form-control" required />
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label" for="startTime">Başlangıç Saati</label>
+                            <input type="time" id="startTime" name="startTime" value="@Model.StartTime.ToString("HH:mm")" class="form-control" required />
+                        </div>
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="form-label" for="ownerNotes">Hasta Sahibi Notu</label>
+                        <textarea id="ownerNotes" name="ownerNotes" class="form-control" rows="3">@Model.OwnerNotes</textarea>
+                    </div>
+
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-success">Değişiklikleri Kaydet</button>
+                        <a class="btn btn-outline-secondary" asp-action="Details" asp-route-id="@Model.Id">İptal</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>

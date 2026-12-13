@@ -1,0 +1,99 @@
+@model Pet
+@{
+    ViewData["Title"] = Model.Name;
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2 class="fw-bold text-success mb-0">@Model.Name</h2>
+    <div class="d-flex gap-2">
+        <a class="btn btn-success btn-sm" asp-controller="Appointments" asp-action="Create" asp-route-petId="@Model.Id">+ Randevu Al</a>
+        <a class="btn btn-outline-success btn-sm" asp-controller="Vaccinations" asp-action="Create" asp-route-petId="@Model.Id">+ Aşı Kaydı Ekle</a>
+        <a class="btn btn-outline-secondary btn-sm" asp-action="Index">Geri Dön</a>
+    </div>
+</div>
+
+<div class="card border-0 shadow-sm mb-4">
+    <div class="card-body d-flex flex-wrap gap-4 align-items-center">
+        @if (!string.IsNullOrEmpty(Model.PhotoPath))
+        {
+            <img src="@Model.PhotoPath" alt="@Model.Name" class="pet-avatar-lg border" />
+        }
+        else
+        {
+            <div class="pet-avatar-lg bg-success-subtle text-success d-flex align-items-center justify-content-center display-4">
+                <i class="bi bi-heart-fill"></i>
+            </div>
+        }
+        <div>
+            <h4 class="fw-bold mb-1">@Model.Name <span class="badge bg-success-subtle text-success fs-6">@Model.Species</span></h4>
+            <p class="mb-1"><strong>Irk:</strong> @Model.Breed</p>
+            <p class="mb-1"><strong>Doğum Tarihi:</strong> @Model.BirthDate.ToString("dd.MM.yyyy")</p>
+            <p class="mb-1"><strong>Kilo:</strong> @Model.WeightKg kg</p>
+            <p class="mb-0 text-muted small"><strong>Sahibi:</strong> @Model.Owner?.FullName (@Model.Owner?.Email)</p>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-6">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-header bg-white fw-bold d-flex justify-content-between">
+                <span>Aşı Kayıtları (@Model.VaccinationRecords.Count)</span>
+                <a class="small text-success" asp-controller="Vaccinations" asp-action="Index" asp-route-petId="@Model.Id">Tümünü Yönet</a>
+            </div>
+            <div class="list-group list-group-flush">
+                @if (Model.VaccinationRecords.Count == 0)
+                {
+                    <div class="list-group-item text-muted small">Aşı kaydı bulunmuyor.</div>
+                }
+                @foreach (var vac in Model.VaccinationRecords.OrderByDescending(v => v.DateAdministered))
+                {
+                    <div class="list-group-item">
+                        <div class="d-flex justify-content-between">
+                            <strong>@vac.VaccineName</strong>
+                            <span class="small text-muted">Yapıldığı: @vac.DateAdministered.ToString("dd.MM.yyyy")</span>
+                        </div>
+                        @if (vac.NextDueDate.HasValue)
+                        {
+                            <div class="small text-success">Sonraki Doz: <strong>@vac.NextDueDate.Value.ToString("dd.MM.yyyy")</strong></div>
+                        }
+                        @if (!string.IsNullOrEmpty(vac.Notes))
+                        {
+                            <div class="small text-muted">@vac.Notes</div>
+                        }
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-header bg-white fw-bold">Randevu &amp; Muayene Geçmişi (@Model.Appointments.Count)</div>
+            <div class="list-group list-group-flush">
+                @if (Model.Appointments.Count == 0)
+                {
+                    <div class="list-group-item text-muted small">Randevu kaydı bulunmuyor.</div>
+                }
+                @foreach (var a in Model.Appointments.OrderByDescending(x => x.AppointmentDate))
+                {
+                    <a class="list-group-item list-group-item-action" asp-controller="Appointments" asp-action="Details" asp-route-id="@a.Id">
+                        <div class="d-flex justify-content-between">
+                            <strong>@a.Service?.Name</strong>
+                            <span class="badge @a.Status.ToBadgeClass()">@a.Status.ToTurkishLabel()</span>
+                        </div>
+                        <div class="small text-muted">
+                            @a.AppointmentDate.ToString("dd.MM.yyyy") @a.StartTime.ToString("HH:mm") &bull; @a.Veterinarian?.FullName
+                        </div>
+                        @if (a.ExaminationNote != null)
+                        {
+                            <div class="small text-primary mt-1">
+                                <i class="bi bi-journal-medical me-1"></i>Tanı: @a.ExaminationNote.Diagnosis
+                            </div>
+                        }
+                    </a>
+                }
+            </div>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,118 @@
+@model Veterinarian
+@{
+    ViewData["Title"] = Model.FullName;
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h2 class="fw-bold text-success mb-0">@Model.FullName</h2>
+        <p class="text-muted mb-0">@Model.Specialization &bull; @Model.Clinic?.Name</p>
+    </div>
+    <div class="d-flex gap-2">
+        @if (User.IsInRole(RoleNames.Admin))
+        {
+            <a class="btn btn-outline-primary btn-sm" asp-action="Edit" asp-route-id="@Model.Id">Düzenle</a>
+        }
+        <a class="btn btn-outline-secondary btn-sm" asp-action="Index">Geri Dön</a>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-5">
+        <div class="card border-0 shadow-sm mb-4">
+            <div class="card-body">
+                <h6 class="fw-bold text-uppercase text-muted small">Hekim Bilgileri</h6>
+                <p class="mb-1"><strong>Telefon:</strong> @(Model.Phone ?? "-")</p>
+                <p class="mb-2"><strong>Bağlı Hesap:</strong> @(Model.User?.Email ?? "Yok")</p>
+                <p class="text-muted small mb-3">@Model.Bio</p>
+
+                <h6 class="fw-bold text-uppercase text-muted small">Verebildiği Hizmetler</h6>
+                <div class="d-flex flex-wrap gap-1">
+                    @foreach (var vs in Model.VeterinarianServices.Where(x => x.Service != null))
+                    {
+                        <span class="badge bg-success-subtle text-success border">
+                            @vs.Service!.Name (@vs.Service.DurationMinutes dk — @vs.Service.Price.ToString("N0") ₺)
+                        </span>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-7">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white fw-bold">Haftalık Müsaitlik Saatleri</div>
+            <div class="card-body">
+                @if (Model.Availabilities.Count == 0)
+                {
+                    <p class="text-muted small">Henüz müsaitlik saati tanımlanmamış.</p>
+                }
+                else
+                {
+                    <div class="table-responsive mb-3">
+                        <table class="table table-sm align-middle">
+                            <thead>
+                                <tr>
+                                    <th>Gün</th>
+                                    <th>Saat Aralığı</th>
+                                    @if (User.IsInRole(RoleNames.Admin))
+                                    {
+                                        <th class="text-end">İşlem</th>
+                                    }
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var av in Model.Availabilities.OrderBy(a => a.DayOfWeek).ThenBy(a => a.StartTime))
+                                {
+                                    <tr>
+                                        <td class="fw-semibold">@av.DayOfWeek.ToTurkishDayName()</td>
+                                        <td>@av.StartTime.ToString("HH:mm") - @av.EndTime.ToString("HH:mm")</td>
+                                        @if (User.IsInRole(RoleNames.Admin))
+                                        {
+                                            <td class="text-end">
+                                                <form asp-action="DeleteAvailability" method="post" class="d-inline">
+                                                    <input type="hidden" name="id" value="@av.Id" />
+                                                    <input type="hidden" name="veterinarianId" value="@Model.Id" />
+                                                    <button type="submit" class="btn btn-sm btn-outline-danger">Kaldır</button>
+                                                </form>
+                                            </td>
+                                        }
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+
+                @if (User.IsInRole(RoleNames.Admin))
+                {
+                    <hr />
+                    <h6 class="fw-bold mb-3">Yeni Müsaitlik Aralığı Ekle</h6>
+                    <form asp-action="AddAvailability" method="post" class="row g-2 align-items-end">
+                        <input type="hidden" name="VeterinarianId" value="@Model.Id" />
+                        <div class="col-md-4">
+                            <label class="form-label small">Gün</label>
+                            <select name="DayOfWeek" class="form-select form-select-sm">
+                                @foreach (DayOfWeek day in Enum.GetValues<DayOfWeek>())
+                                {
+                                    <option value="@((int)day)">@day.ToTurkishDayName()</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label small">Başlangıç</label>
+                            <input type="time" name="StartTime" value="09:00" class="form-control form-control-sm" required />
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label small">Bitiş</label>
+                            <input type="time" name="EndTime" value="17:00" class="form-control form-control-sm" required />
+                        </div>
+                        <div class="col-md-2">
+                            <button type="submit" class="btn btn-success btn-sm w-100">Ekle</button>
+                        </div>
+                    </form>
+                }
+            </div>
+        </div>
+    </div>
+</div>

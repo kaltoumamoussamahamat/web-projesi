@@ -1,0 +1,110 @@
+@model VeterinarianFormViewModel
+@{
+    ViewData["Title"] = Model.Id == 0 ? "Yeni Veteriner Hekim" : "Veteriner Hekim Düzenle";
+    var action = Model.Id == 0 ? "Create" : "Edit";
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card border-0 shadow-sm">
+            <div class="card-body p-4">
+                <h3 class="fw-bold text-success mb-4">@ViewData["Title"]</h3>
+                <form asp-action="@action" method="post">
+                    @if (Model.Id != 0)
+                    {
+                        <input type="hidden" asp-for="Id" />
+                    }
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small"></div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label asp-for="ClinicId" class="form-label"></label>
+                            <select asp-for="ClinicId" asp-items="Model.Clinics" class="form-select">
+                                <option value="">-- Klinik Seçiniz --</option>
+                            </select>
+                            <span asp-validation-for="ClinicId" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="FullName" class="form-label"></label>
+                            <input asp-for="FullName" class="form-control" placeholder="Dr. Ad Soyad" />
+                            <span asp-validation-for="FullName" class="text-danger small"></span>
+                        </div>
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label asp-for="Specialization" class="form-label"></label>
+                            <input asp-for="Specialization" class="form-control" placeholder="Küçük Hayvan, Cerrahi, Dermatoloji..." />
+                            <span asp-validation-for="Specialization" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="Phone" class="form-label"></label>
+                            <input asp-for="Phone" class="form-control" />
+                            <span asp-validation-for="Phone" class="text-danger small"></span>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Bio" class="form-label"></label>
+                        <textarea asp-for="Bio" class="form-control" rows="2"></textarea>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Verebildiği Hizmetler</label>
+                        <div class="border rounded p-3 bg-light">
+                            @foreach (var svc in Model.AvailableServices)
+                            {
+                                var isChecked = Model.SelectedServiceIds.Contains(int.Parse(svc.Value));
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" name="SelectedServiceIds" value="@svc.Value" id="svc_@svc.Value" @(isChecked ? "checked" : "") />
+                                    <label class="form-check-label small" for="svc_@svc.Value">@svc.Text</label>
+                                </div>
+                            }
+                        </div>
+                        <small class="text-muted">Not: Yalnızca seçilen kliniğe ait hizmetler kaydedilir.</small>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="UserId" class="form-label"></label>
+                        <select asp-for="UserId" asp-items="Model.VetUsers" class="form-select">
+                            <option value="">-- Mevcut Veteriner Hesabı Bağlama (Opsiyonel) --</option>
+                        </select>
+                    </div>
+
+                    @if (Model.Id == 0)
+                    {
+                        <div class="border rounded p-3 bg-light mb-3">
+                            <div class="fw-semibold small mb-2">Veya Yeni Veteriner Giriş Hesabı Oluştur (Opsiyonel)</div>
+                            <div class="row g-2">
+                                <div class="col-md-6">
+                                    <label asp-for="NewAccountEmail" class="form-label small"></label>
+                                    <input asp-for="NewAccountEmail" class="form-control form-control-sm" />
+                                    <span asp-validation-for="NewAccountEmail" class="text-danger small"></span>
+                                </div>
+                                <div class="col-md-6">
+                                    <label asp-for="NewAccountPassword" class="form-label small"></label>
+                                    <input asp-for="NewAccountPassword" class="form-control form-control-sm" />
+                                    <span asp-validation-for="NewAccountPassword" class="text-danger small"></span>
+                                </div>
+                            </div>
+                        </div>
+                    }
+
+                    <div class="form-check mb-4">
+                        <input asp-for="IsActive" class="form-check-input" />
+                        <label asp-for="IsActive" class="form-check-label"></label>
+                    </div>
+
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-success">Kaydet</button>
+                        <a class="btn btn-outline-secondary" asp-action="Index">İptal</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

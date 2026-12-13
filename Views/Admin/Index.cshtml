@@ -1,0 +1,165 @@
+@model AdminDashboardViewModel
+@{
+    ViewData["Title"] = "Admin Paneli";
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="fw-bold mb-0"><i class="bi bi-speedometer2 text-success me-2"></i>Admin Yönetim Paneli</h2>
+        <p class="text-muted small mb-0">Klinikler, hizmetler, veterinerler ve canlı REST API ciro raporları</p>
+    </div>
+    <div class="d-flex flex-wrap gap-2 mt-2 mt-md-0">
+        <a class="btn btn-outline-success btn-sm" asp-controller="Clinics" asp-action="Create">+ Klinik Ekle</a>
+        <a class="btn btn-outline-success btn-sm" asp-controller="Services" asp-action="Create">+ Hizmet Ekle</a>
+        <a class="btn btn-outline-success btn-sm" asp-controller="Veterinarians" asp-action="Create">+ Veteriner Ekle</a>
+        <a class="btn btn-success btn-sm" asp-controller="Appointments" asp-action="Index">Randevuları Yönet</a>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-6 col-md-4 col-lg-2">
+        <div class="card stat-card p-3">
+            <div class="text-muted small">Klinikler</div>
+            <div class="fs-3 fw-bold">@Model.TotalClinics</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-4 col-lg-2">
+        <div class="card stat-card p-3">
+            <div class="text-muted small">Hizmetler</div>
+            <div class="fs-3 fw-bold">@Model.TotalServices</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-4 col-lg-2">
+        <div class="card stat-card p-3">
+            <div class="text-muted small">Veterinerler</div>
+            <div class="fs-3 fw-bold">@Model.TotalVeterinarians</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-4 col-lg-2">
+        <div class="card stat-card p-3">
+            <div class="text-muted small">Üyeler / Hayvan</div>
+            <div class="fs-3 fw-bold">@Model.TotalMembers / @Model.TotalPets</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-4 col-lg-2">
+        <div class="card stat-card p-3">
+            <div class="text-muted small">Toplam Randevu</div>
+            <div class="fs-3 fw-bold">@Model.TotalAppointments</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-4 col-lg-2">
+        <div class="card stat-card border-warning p-3">
+            <div class="text-muted small">Onay Bekleyen</div>
+            <div class="fs-3 fw-bold text-warning">@Model.PendingAppointments</div>
+        </div>
+    </div>
+</div>
+
+<div class="card border-0 shadow-sm">
+    <div class="card-header bg-white py-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <div>
+            <h5 class="fw-bold mb-0"><i class="bi bi-bar-chart-line text-success me-2"></i>Hizmet Bazlı Randevu &amp; Ciro Raporu</h5>
+            <small class="text-muted">Veriler <code>GET /api/reports/services</code> REST API ucundan LINQ ile dinamik çekilir.</small>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <select id="reportClinic" class="form-select form-select-sm" style="width:auto;">
+                <option value="">Tüm Klinikler</option>
+                @foreach (var c in Model.Clinics)
+                {
+                    <option value="@c.Value">@c.Text</option>
+                }
+            </select>
+            <input type="date" id="reportFrom" class="form-control form-control-sm" style="width:auto;" />
+            <input type="date" id="reportTo" class="form-control form-control-sm" style="width:auto;" />
+            <button id="btnFetchReport" class="btn btn-success btn-sm">Filtrele (API)</button>
+        </div>
+    </div>
+    <div class="card-body">
+        <div id="reportError" class="alert alert-danger d-none small"></div>
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Klinik</th>
+                        <th>Hizmet</th>
+                        <th class="text-center">Toplam</th>
+                        <th class="text-center">Onaylı/Tamamlanan</th>
+                        <th class="text-center">Bekleyen</th>
+                        <th class="text-end">Gerçekleşen Ciro</th>
+                        <th class="text-end">Beklenen Ciro</th>
+                    </tr>
+                </thead>
+                <tbody id="reportTableBody">
+                    @foreach (var item in Model.InitialReport.Items)
+                    {
+                        <tr>
+                            <td>@item.ClinicName</td>
+                            <td class="fw-semibold">@item.ServiceName</td>
+                            <td class="text-center">@item.TotalAppointments</td>
+                            <td class="text-center"><span class="badge bg-success">@item.ApprovedOrCompletedCount</span></td>
+                            <td class="text-center"><span class="badge bg-warning text-dark">@item.PendingCount</span></td>
+                            <td class="text-end">@item.RealizedRevenue.ToString("N2") ₺</td>
+                            <td class="text-end fw-bold text-success">@item.ProjectedRevenue.ToString("N2") ₺</td>
+                        </tr>
+                    }
+                </tbody>
+                <tfoot class="table-light fw-bold">
+                    <tr>
+                        <td colspan="2">TOPLAM</td>
+                        <td class="text-center" id="sumCount">@Model.InitialReport.TotalAppointments</td>
+                        <td colspan="2"></td>
+                        <td class="text-end" id="sumRealized">@Model.InitialReport.TotalRealizedRevenue.ToString("N2") ₺</td>
+                        <td class="text-end text-success" id="sumProjected">@Model.InitialReport.TotalProjectedRevenue.ToString("N2") ₺</td>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+    document.getElementById('btnFetchReport').addEventListener('click', async () => {
+        const clinicId = document.getElementById('reportClinic').value;
+        const from = document.getElementById('reportFrom').value;
+        const to = document.getElementById('reportTo').value;
+        const errBox = document.getElementById('reportError');
+        errBox.classList.add('d-none');
+
+        const params = new URLSearchParams();
+        if (clinicId) params.append('clinicId', clinicId);
+        if (from) params.append('from', from);
+        if (to) params.append('to', to);
+
+        const resp = await fetch(`/api/reports/services?${params.toString()}`);
+        const data = await resp.json();
+        if (!resp.ok) {
+            errBox.textContent = data.error || 'Rapor yüklenirken hata oluştu.';
+            errBox.classList.remove('d-none');
+            return;
+        }
+
+        const tbody = document.getElementById('reportTableBody');
+        tbody.innerHTML = '';
+        if (!data.items || data.items.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="7" class="text-center text-muted py-4">Seçilen kriterlerde randevu bulunamadı.</td></tr>';
+        } else {
+            for (const item of data.items) {
+                tbody.innerHTML += `
+                    <tr>
+                        <td>${item.clinicName}</td>
+                        <td class="fw-semibold">${item.serviceName}</td>
+                        <td class="text-center">${item.totalAppointments}</td>
+                        <td class="text-center"><span class="badge bg-success">${item.approvedOrCompletedCount}</span></td>
+                        <td class="text-center"><span class="badge bg-warning text-dark">${item.pendingCount}</span></td>
+                        <td class="text-end">${Number(item.realizedRevenue).toLocaleString('tr-TR', { minimumFractionDigits: 2 })} ₺</td>
+                        <td class="text-end fw-bold text-success">${Number(item.projectedRevenue).toLocaleString('tr-TR', { minimumFractionDigits: 2 })} ₺</td>
+                    </tr>`;
+            }
+        }
+        document.getElementById('sumCount').textContent = data.totalAppointments;
+        document.getElementById('sumRealized').textContent = Number(data.totalRealizedRevenue).toLocaleString('tr-TR', { minimumFractionDigits: 2 }) + ' ₺';
+        document.getElementById('sumProjected').textContent = Number(data.totalProjectedRevenue).toLocaleString('tr-TR', { minimumFractionDigits: 2 }) + ' ₺';
+    });
+</script>
+}

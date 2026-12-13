@@ -1,0 +1,62 @@
+@model List<Veterinarian>
+@{
+    ViewData["Title"] = "Veteriner Hekimler";
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+    <div>
+        <h2 class="fw-bold mb-0">Veteriner Hekimlerimiz</h2>
+        <p class="text-muted small mb-0">Uzmanlık alanlarına ve kliniklere göre veteriner hekim kadromuz</p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <form method="get" class="d-flex gap-2">
+            <select name="clinicId" class="form-select form-select-sm" asp-items="ViewBag.Clinics">
+                <option value="">Tüm Klinikler</option>
+            </select>
+            <input type="text" name="specialization" value="@ViewBag.Specialization" class="form-control form-control-sm" placeholder="Uzmanlık ara..." />
+            <button type="submit" class="btn btn-outline-success btn-sm">Filtrele</button>
+        </form>
+        @if (User.IsInRole(RoleNames.Admin))
+        {
+            <a class="btn btn-success btn-sm" asp-action="Create"><i class="bi bi-plus-lg me-1"></i>Yeni Veteriner</a>
+        }
+    </div>
+</div>
+
+<div class="row g-4">
+    @foreach (var vet in Model)
+    {
+        <div class="col-md-6 col-lg-4">
+            <div class="card card-hover h-100">
+                <div class="card-body d-flex flex-column">
+                    <div class="d-flex justify-content-between align-items-start mb-2">
+                        <div>
+                            <h5 class="fw-bold text-success mb-0">@vet.FullName</h5>
+                            <small class="text-muted">@vet.Specialization</small>
+                        </div>
+                        <span class="badge @(vet.IsActive ? "bg-success" : "bg-secondary")">@(vet.IsActive ? "Aktif" : "Pasif")</span>
+                    </div>
+                    <p class="small text-muted mb-2"><i class="bi bi-hospital me-1"></i>@vet.Clinic?.Name</p>
+                    @if (!string.IsNullOrEmpty(vet.Bio))
+                    {
+                        <p class="small text-secondary mb-3">@vet.Bio</p>
+                    }
+                    <div class="mb-3">
+                        @foreach (var vs in vet.VeterinarianServices.Where(x => x.Service != null))
+                        {
+                            <span class="badge bg-light text-dark border me-1 mb-1">@vs.Service!.Name</span>
+                        }
+                    </div>
+                    <div class="mt-auto d-flex gap-2">
+                        <a class="btn btn-sm btn-outline-success" asp-action="Details" asp-route-id="@vet.Id">Müsaitlik &amp; Detay</a>
+                        @if (User.IsInRole(RoleNames.Admin))
+                        {
+                            <a class="btn btn-sm btn-outline-primary" asp-action="Edit" asp-route-id="@vet.Id">Düzenle</a>
+                            <a class="btn btn-sm btn-outline-danger" asp-action="Delete" asp-route-id="@vet.Id">Sil</a>
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+</div>

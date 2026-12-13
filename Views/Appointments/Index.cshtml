@@ -1,0 +1,73 @@
+@model List<AppointmentDto>
+@{
+    ViewData["Title"] = "Randevular";
+    var selectedStatus = ViewBag.SelectedStatus as AppointmentStatus?;
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+    <div>
+        <h2 class="fw-bold mb-0">Randevular</h2>
+        <p class="text-muted small mb-0">Randevu durumu, onay/red işlemleri ve muayene notları</p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <form method="get" class="d-flex gap-2">
+            <select name="status" class="form-select form-select-sm" onchange="this.form.submit()">
+                <option value="">Tüm Durumlar</option>
+                @foreach (AppointmentStatus st in Enum.GetValues<AppointmentStatus>())
+                {
+                    <option value="@st" selected="@(selectedStatus == st)">@st.ToTurkishLabel()</option>
+                }
+            </select>
+        </form>
+        <a class="btn btn-success btn-sm" asp-action="Create"><i class="bi bi-calendar-plus me-1"></i>Yeni Randevu Al</a>
+    </div>
+</div>
+
+<div class="card border-0 shadow-sm">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Tarih / Saat</th>
+                    <th>Evcil Hayvan</th>
+                    <th>Hizmet &amp; Klinik</th>
+                    <th>Veteriner</th>
+                    <th class="text-end">Ücret</th>
+                    <th>Durum</th>
+                    <th class="text-end">İşlem</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Count == 0)
+                {
+                    <tr><td colspan="7" class="text-center text-muted py-4">Kayıtlı randevu bulunmuyor.</td></tr>
+                }
+                @foreach (var a in Model)
+                {
+                    <tr>
+                        <td>
+                            <div class="fw-semibold">@a.AppointmentDate</div>
+                            <small class="text-muted">@a.StartTime - @a.EndTime (@a.DurationMinutes dk)</small>
+                        </td>
+                        <td>
+                            <div class="fw-semibold">@a.PetName</div>
+                            <small class="text-muted">@a.OwnerName</small>
+                        </td>
+                        <td>
+                            <div>@a.ServiceName</div>
+                            <small class="text-muted">@a.ClinicName</small>
+                        </td>
+                        <td>@a.VeterinarianName</td>
+                        <td class="text-end fw-semibold">@a.Price.ToString("N2") ₺</td>
+                        <td>
+                            <span class="badge @a.Status.ToBadgeClass()">@a.StatusLabel</span>
+                        </td>
+                        <td class="text-end">
+                            <a class="btn btn-sm btn-outline-success" asp-action="Details" asp-route-id="@a.Id">Detay</a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

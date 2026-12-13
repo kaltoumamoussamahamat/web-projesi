@@ -1,0 +1,129 @@
+@using System.Security.Claims
+@model Appointment
+@{
+    ViewData["Title"] = $"Randevu #{Model.Id}";
+    var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+    var isAdmin = User.IsInRole(RoleNames.Admin);
+    var isAssignedVet = User.IsInRole(RoleNames.Veteriner) && Model.Veterinarian?.UserId == userId;
+    var isOwner = Model.Pet?.OwnerId == userId;
+    var canApproveOrReject = (isAdmin || isAssignedVet) && Model.Status == AppointmentStatus.Bekliyor;
+    var canWriteExamNote = (isAdmin || isAssignedVet) && Model.Status != AppointmentStatus.Reddedildi && Model.Status != AppointmentStatus.IptalEdildi;
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h2 class="fw-bold mb-0">Randevu Detayı #@Model.Id</h2>
+        <span class="badge @Model.Status.ToBadgeClass() fs-6 mt-1">@Model.Status.ToTurkishLabel()</span>
+    </div>
+    <a class="btn btn-outline-secondary btn-sm" asp-action="Index">Randevulara Dön</a>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-7">
+        <div class="card border-0 shadow-sm mb-4">
+            <div class="card-body p-4">
+                <h5 class="fw-bold text-success mb-3">Randevu Bilgileri</h5>
+                <dl class="row mb-0">
+                    <dt class="col-sm-4">Klinik</dt>
+                    <dd class="col-sm-8">@Model.Clinic?.Name</dd>
+
+                    <dt class="col-sm-4">Evcil Hayvan</dt>
+                    <dd class="col-sm-8">
+                        <a asp-controller="Pets" asp-action="Details" asp-route-id="@Model.PetId" class="fw-semibold text-success text-decoration-none">
+                            @Model.Pet?.Name
+                        </a> (@Model.Pet?.Species — Sahip: @Model.Pet?.Owner?.FullName)
+                    </dd>
+
+                    <dt class="col-sm-4">Hizmet</dt>
+                    <dd class="col-sm-8">@Model.Service?.Name</dd>
+
+                    <dt class="col-sm-4">Veteriner Hekim</dt>
+                    <dd class="col-sm-8">@Model.Veterinarian?.FullName (@Model.Veterinarian?.Specialization)</dd>
+
+                    <dt class="col-sm-4">Tarih &amp; Saat</dt>
+                    <dd class="col-sm-8">@Model.AppointmentDate.ToString("dd.MM.yyyy") | @Model.StartTime.ToString("HH:mm") - @Model.EndTime.ToString("HH:mm") (@Model.DurationMinutes dk)</dd>
+
+                    <dt class="col-sm-4">Ücret</dt>
+                    <dd class="col-sm-8 fw-bold text-success">@Model.Price.ToString("N2") ₺</dd>
+
+                    @if (!string.IsNullOrEmpty(Model.OwnerNotes))
+                    {
+                        <dt class="col-sm-4">Hasta Sahibi Notu</dt>
+                        <dd class="col-sm-8">@Model.OwnerNotes</dd>
+                    }
+                    @if (!string.IsNullOrEmpty(Model.RejectionReason))
+                    {
+                        <dt class="col-sm-4 text-danger">Red / İptal Nedeni</dt>
+                        <dd class="col-sm-8 text-danger">@Model.RejectionReason</dd>
+                    }
+                </dl>
+            </div>
+        </div>
+
+        @if (Model.ExaminationNote != null)
+        {
+            <div class="card border-primary shadow-sm">
+                <div class="card-header bg-primary text-white fw-bold">
+                    <i class="bi bi-journal-medical me-1"></i>Veteriner Muayene Notu
+                </div>
+                <div class="card-body">
+                    <p class="mb-2"><strong>Tanı:</strong> @Model.ExaminationNote.Diagnosis</p>
+                    @if (!string.IsNullOrEmpty(Model.ExaminationNote.Treatment))
+                    {
+                        <p class="mb-2"><strong>Tedavi / Reçete:</strong> @Model.ExaminationNote.Treatment</p>
+                    }
+                    <p class="mb-0"><strong>Notlar:</strong> @Model.ExaminationNote.Notes</p>
+                </div>
+            </div>
+        }
+    </div>
+
+    <div class="col-lg-5">
+        <div class="card border-0 shadow-sm">
+            <div class="card-body p-4">
+                <h5 class="fw-bold mb-3">İşlemler</h5>
+
+                @if (canApproveOrReject)
+                {
+                    <form asp-action="Approve" method="post" class="mb-3">
+                        <input type="hidden" name="id" value="@Model.Id" />
+                        <button type="submit" class="btn btn-success w-100">
+                            <i class="bi bi-check-circle me-1"></i>Randevuyu Onayla
+                        </button>
+                    </form>
+
+                    <form asp-action="Reject" method="post" class="mb-3 border rounded p-3 bg-light">
+                        <input type="hidden" name="id" value="@Model.Id" />
+                        <label class="form-label small fw-semibold">Reddetme Nedeni</label>
+                        <input type="text" name="reason" class="form-control form-control-sm mb-2" placeholder="Ör. Hekim acil operasyonda" />
+                        <button type="submit" class="btn btn-danger btn-sm w-100">
+                            <i class="bi bi-x-circle me-1"></i>Randevuyu Reddet
+                        </button>
+                    </form>
+                }
+
+                @if (canWriteExamNote)
+                {
+                    <a class="btn btn-primary w-100 mb-3" asp-action="ExaminationNote" asp-route-id="@Model.Id">
+                        <i class="bi bi-journal-medical me-1"></i>
+                        @(Model.ExaminationNote == null ? "Muayene Notu Gir & Tamamla" : "Muayene Notunu Güncelle")
+                    </a>
+                }
+
+                @if ((isOwner || isAdmin) && Model.Status == AppointmentStatus.Bekliyor)
+                {
+                    <a class="btn btn-outline-primary w-100 mb-2" asp-action="Edit" asp-route-id="@Model.Id">Randevuyu Düzenle</a>
+                    <form asp-action="Cancel" method="post" class="mb-2">
+                        <input type="hidden" name="id" value="@Model.Id" />
+                        <button type="submit" class="btn btn-outline-warning w-100">Randevuyu İptal Et</button>
+                    </form>
+                }
+
+                @if (isAdmin || (isOwner && (Model.Status == AppointmentStatus.Bekliyor || Model.Status == AppointmentStatus.IptalEdildi)))
+                {
+                    <a class="btn btn-outline-danger w-100" asp-action="Delete" asp-route-id="@Model.Id">Kaydı Sil</a>
+                }
+            </div>
+        </div>
+    </div>
+</div>

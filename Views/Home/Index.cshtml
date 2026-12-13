@@ -1,0 +1,124 @@
+﻿@model List<Clinic>
+@{
+    ViewData["Title"] = "Ana Sayfa";
+}
+
+<section class="hero-section p-4 p-md-5 mb-4 shadow">
+    <div class="row align-items-center g-4">
+        <div class="col-lg-8">
+            <span class="badge bg-light text-success mb-2 px-3 py-2">
+                <i class="bi bi-stars me-1"></i>MCP Yapay Zekâ Destekli Veteriner Platformu
+            </span>
+            <h1 class="display-5 fw-bold mb-3">Sevimli Dostlarınız İçin Akıllı Randevu ve Hasta Takibi</h1>
+            <p class="lead opacity-90 mb-4">
+                Veteriner kliniklerimizi, uzman hekimlerimizi ve sunduğumuz hizmetleri inceleyin; online randevu alın,
+                aşı takvimini takip edin ve yapay zekâ asistanınızdan (MCP) doğrudan bilgi alın.
+            </p>
+            <div class="d-flex flex-wrap gap-2">
+                @if (User.Identity?.IsAuthenticated == true)
+                {
+                    <a class="btn btn-light btn-lg text-success fw-semibold" asp-controller="Appointments" asp-action="Create">
+                        <i class="bi bi-calendar-plus me-2"></i>Hemen Randevu Al
+                    </a>
+                    <a class="btn btn-outline-light btn-lg" asp-controller="Account" asp-action="Profile">
+                        <i class="bi bi-cpu me-2"></i>MCP Anahtarım
+                    </a>
+                }
+                else
+                {
+                    <a class="btn btn-light btn-lg text-success fw-semibold" asp-controller="Account" asp-action="Register">
+                        <i class="bi bi-person-plus me-2"></i>Ücretsiz Üye Ol
+                    </a>
+                    <a class="btn btn-outline-light btn-lg" asp-controller="Account" asp-action="Login">
+                        <i class="bi bi-box-arrow-in-right me-2"></i>Giriş Yap
+                    </a>
+                }
+            </div>
+        </div>
+        <div class="col-lg-4">
+            <div class="bg-white text-dark rounded-4 p-4 shadow-sm">
+                <h6 class="text-uppercase text-muted fw-bold small mb-3">Sistem Özeti</h6>
+                <div class="d-flex justify-content-between py-2 border-bottom">
+                    <span><i class="bi bi-hospital text-success me-2"></i>Aktif Klinik</span>
+                    <strong>@ViewBag.ClinicCount</strong>
+                </div>
+                <div class="d-flex justify-content-between py-2 border-bottom">
+                    <span><i class="bi bi-person-badge text-success me-2"></i>Uzman Veteriner</span>
+                    <strong>@ViewBag.VetCount</strong>
+                </div>
+                <div class="d-flex justify-content-between py-2">
+                    <span><i class="bi bi-clipboard2-pulse text-success me-2"></i>Hizmet Çeşidi</span>
+                    <strong>@ViewBag.ServiceCount</strong>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<div class="row g-4 mb-4">
+    <div class="col-md-4">
+        <div class="card card-hover h-100 p-3">
+            <div class="card-body">
+                <div class="fs-2 text-success mb-2"><i class="bi bi-calendar2-check"></i></div>
+                <h5 class="card-title fw-bold">Çakışmasız Randevu</h5>
+                <p class="card-text text-muted small">
+                    Hizmet süresi ve veteriner hekim müsaitlik saatleri otomatik kontrol edilir; yalnızca gerçekten boş olan saatlere randevu alınır.
+                </p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card card-hover h-100 p-3">
+            <div class="card-body">
+                <div class="fs-2 text-success mb-2"><i class="bi bi-shield-plus"></i></div>
+                <h5 class="card-title fw-bold">Aşı ve Muayene Geçmişi</h5>
+                <p class="card-text text-muted small">
+                    Her evcil hayvanın geçmiş ve yaklaşan aşıları ile hekimlerin girdiği muayene notları güvenle saklanır.
+                </p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card card-hover h-100 p-3">
+            <div class="card-body">
+                <div class="fs-2 text-success mb-2"><i class="bi bi-robot"></i></div>
+                <h5 class="card-title fw-bold">MCP Yapay Zekâ Entegrasyonu</h5>
+                <p class="card-text text-muted small">
+                    <code>/mcp</code> ucu sayesinde Claude Desktop, VS Code veya MCP Inspector üzerinden <em>"Pamuk'un bir sonraki aşısı ne zaman?"</em> diye sorabilirsiniz.
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h3 class="fw-bold mb-0">Kliniklerimiz</h3>
+    <a class="btn btn-outline-success btn-sm" asp-controller="Clinics" asp-action="Index">Tümünü Gör</a>
+</div>
+
+<div class="row g-4">
+    @foreach (var clinic in Model)
+    {
+        <div class="col-md-6">
+            <div class="card card-hover h-100">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-start mb-2">
+                        <h5 class="fw-bold text-success mb-0">@clinic.Name</h5>
+                        <span class="badge bg-success-subtle text-success">@clinic.OpeningTime.ToString("HH:mm") - @clinic.ClosingTime.ToString("HH:mm")</span>
+                    </div>
+                    <p class="text-muted small mb-2"><i class="bi bi-geo-alt me-1"></i>@clinic.Address</p>
+                    <p class="text-muted small mb-3"><i class="bi bi-telephone me-1"></i>@clinic.Phone &bull; @clinic.WorkingDays</p>
+                    <div class="mb-3">
+                        @foreach (var svc in clinic.Services.Take(4))
+                        {
+                            <span class="badge bg-light text-dark border me-1 mb-1">@svc.Name (@svc.DurationMinutes dk)</span>
+                        }
+                    </div>
+                    <a class="btn btn-sm btn-outline-success" asp-controller="Clinics" asp-action="Details" asp-route-id="@clinic.Id">
+                        Detayları İncele
+                    </a>
+                </div>
+            </div>
+        </div>
+    }
+</div>
