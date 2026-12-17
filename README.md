@@ -1,8 +1,8 @@
 # PatiDostu — Veteriner Kliniği Randevu ve Hasta Takip Sistemi
 
-- **Öğrenci Numarası / Adı Soyadı:** `<OGRENCI_NUMARASI> — <AD_SOYAD>`
-- **Ders Grubu:** `<DERS_GRUBU>` (2026–2027 Güz Dönemi — Web Programlama)
-- **GitHub Deposu:** `<https://github.com/KULLANICI_ADINIZ/DEPO_ADINIZ>`
+- **Öğrenci Numarası / Adı Soyadı:** `B221210593`
+- **Ders Grubu:** `1B` (2026–2027 Güz Dönemi — Web Programlama)
+- **GitHub Deposu:** `https://github.com/kaltoumamoussamahamat/web-projesi`
 
 ---
 
@@ -102,7 +102,7 @@ dotnet ef database update
 dotnet run --launch-profile http
 ```
 Uygulama `http://localhost:5041` adresinde açılır; ilk açılışta migration'ları ve başlangıç (seed) verilerini otomatik uygular:
-- **Admin:** `<ogrencinumarasi>@sakarya.edu.tr` / `sau`
+- **Admin:** `B221210593@sakarya.edu.tr` / `sau`
 - **Örnek Veteriner:** `ayse.kaya@patidostu.vet` / `vet123`
 - **Örnek Üye 1:** `ali@ornek.com` / `uye123` (*Pamuk* ve *Karabaş* kayıtlıdır)
 - **Örnek Üye 2:** `elif@ornek.com` / `uye123` (*Boncuk* kayıtlıdır — IDOR testi için)
