@@ -13,10 +13,11 @@
 ### Öne Çıkan Özellikler
 - **Çoklu Klinik ve Hizmet Yönetimi:** Her kliniğin çalışma saatleri, sunduğu hizmetler (muayene, aşı, kısırlaştırma, diş temizliği, tıraş/bakım vb.), hizmet süreleri ve ücretleri tam CRUD ile yönetilir.
 - **Veteriner Hekim & Müsaitlik Yönetimi:** Hekimlerin uzmanlık alanları, verebildiği hizmetler ve haftalık müsaitlik aralıkları tanımlanır.
-- **Evcil Hayvan, Aşı Takibi & Muayene Notları:** Üyeler birden fazla evcil hayvan (fotoğraf destekli) kaydedebilir; geçmiş ve yaklaşan aşılar ile tamamlanan randevulara ait hekim muayene notları saklanır.
+- **Evcil Hayvan, Aşı Takibi & Muayene Notları:** Üyeler birden fazla evcil hayvan (fotoğraf destekli) kaydedebilir; geçmiş ve yaklaşan aşılar ile tamamlanan randevulara ait hekim muayene notları saklanır. Aşı kayıtlarını yalnızca Admin ve Veteriner ekler, düzenler veya siler; üye sadece görür.
 - **Çakışma Kontrollü Randevu & Onay Mekanizması:** Randevular `Bekliyor` durumunda oluşur; hizmet süresi, klinik çalışma saati, hekim müsaitliği ve mevcut randevularla zaman çakışması servis katmanında doğrulanır. Admin veya ilgili Veteriner randevuyu onaylar, reddeder veya muayene notu girerek tamamlar.
-- **Rol Bazlı Yetkilendirme & IDOR Koruması:** `Admin`, `Veteriner` ve `Uye` rolleri bulunur. Üyeler adres çubuğunda `id` değiştirerek başka üyelerin hayvanlarına, aşılarına veya randevularına erişemez (`403 Forbidden`).
-- **Ortak Servis Katmanı:** MVC sayfaları, REST API uçları ve MCP araçlarının tamamı `Services/` katmanındaki aynı iş kurallarını kullanır.
+- **Rol Bazlı Yetkilendirme & IDOR Koruması:** `Admin`, `Veteriner` ve `Uye` rolleri bulunur. Üyeler adres çubuğunda `id` değiştirerek başka üyelerin hayvanlarına, aşılarına veya randevularına erişemez: sayfalarda "Erişim Yetkiniz Yok (403)" ekranı, API'de `403 Forbidden` döner.
+- **Ortak Servis Katmanı:** MVC sayfaları, REST API uçları ve MCP araçlarının tamamı `Services/` katmanındaki aynı iş kurallarını kullanır. Örneğin randevu saatinin uygunluğu tek metotta, `AppointmentService.CheckTimeAsync` içinde kontrol edilir.
+- **Doğrulama:** Formlar hem tarayıcıda (jQuery Validation) hem sunucuda (Data Annotations ve `ModelState`) doğrulanır. Ondalık sayılar Türkçe biçimde girilir (`4,2`).
 
 ---
 
@@ -52,6 +53,18 @@ erDiagram
     Appointment ||--o| ExaminationNote : "muayene notu"
 ```
 
+### Roller ve Yetkiler
+
+| İşlem | Üye | Veteriner | Admin |
+| --- | --- | --- | --- |
+| Klinik, hizmet ve hekim tanımlama | Hayır | Hayır | Evet |
+| Evcil hayvan ekleme ve düzenleme | Kendi hayvanları | Kendi hayvanları | Tümü |
+| Aşı kaydı ekleme, düzenleme, silme | Hayır (sadece görür) | Evet | Evet |
+| Randevu alma | Kendi hayvanları için | Kendi hayvanları için | Tümü için |
+| Randevu onaylama / reddetme | Hayır | Kendi randevuları | Tümü |
+| Muayene notu girme | Hayır | Kendi randevuları | Tümü |
+| Ciro raporu | Hayır | Yalnızca API | Evet |
+
 ### Temel Tablolar
 - **`AspNetUsers` (`ApplicationUser`):** Kimlik bilgileri, `FullName`, `McpApiKeyHash` ve `McpApiKeyPrefix`.
 - **`Clinics`:** Klinik adı, adresi, telefonu, çalışma günleri ve açılış/kapanış saatleri.
@@ -84,10 +97,11 @@ dotnet user-secrets set "SeedSettings:AdminPassword" "sau"
 
 ### 3. Veritabanı Migration ve Uygulamayı Çalıştırma
 ```powershell
+dotnet tool restore
 dotnet ef database update
-dotnet run
+dotnet run --launch-profile http
 ```
-Uygulama ilk açılışta migration'ları ve başlangıç (seed) verilerini otomatik uygular:
+Uygulama `http://localhost:5041` adresinde açılır; ilk açılışta migration'ları ve başlangıç (seed) verilerini otomatik uygular:
 - **Admin:** `<ogrencinumarasi>@sakarya.edu.tr` / `sau`
 - **Örnek Veteriner:** `ayse.kaya@patidostu.vet` / `vet123`
 - **Örnek Üye 1:** `ali@ornek.com` / `uye123` (*Pamuk* ve *Karabaş* kayıtlıdır)
@@ -111,7 +125,7 @@ Tüm REST API uçları **Entity yerine DTO** döndürür, LINQ filtreleme kullan
 ### Örnek İstek — Müsait Hekim ve Saatleri Sorgulama
 ```http
 GET /api/veterinarians/available?serviceId=1&date=2027-01-15 HTTP/1.1
-Host: localhost:5000
+Host: localhost:5041
 ```
 
 ### Örnek Cevap (`200 OK`)
@@ -132,11 +146,12 @@ Host: localhost:5000
   }
 ]
 ```
+> Cevap kısaltılmıştır: gerçek cevapta günün tüm boş saatleri ve diğer uygun hekimler de yer alır.
 
 ### Örnek İstek — Çakışan Randevu Denemesi (`409 Conflict`)
 ```http
 POST /api/appointments HTTP/1.1
-Host: localhost:5000
+Host: localhost:5041
 Authorization: Bearer vet_...
 Content-Type: application/json
 
@@ -179,26 +194,48 @@ Uygulama `ModelContextProtocol.AspNetCore` paketi ile `/mcp` adresinde yetkilend
 
 ### MCP Inspector ile Test Etme
 ```bash
-npx @modelcontextprotocol/inspector
+npx -y @modelcontextprotocol/inspector --transport http --server-url http://localhost:5041/mcp --header "Authorization: Bearer <ANAHTAR>"
 ```
-- **Transport Type:** `Streamable HTTP`
-- **URL:** `http://localhost:5041/mcp` (uygulama Visual Studio'da **http** profiliyle çalıştırılmalı)
-- **Custom Header:** `Authorization: Bearer <PROFIL_SAYFASINDAN_ALINAN_ANAHTAR>`
+Uygulama **http** profiliyle çalışırken komut verilir. Açılan sayfada sunucuya bağlanılır, **Tools** sekmesinden bir araç seçilip **Execute Tool** ile çağrılır.
+
+**Okuma aracı:** `asi_takvimi("Pamuk")` geçmiş ve yaklaşan aşıları döner.
+
+![MCP Inspector ile asi_takvimi çağrısı](docs/screenshots/mcp-inspector.png)
+
+**Yazma aracı:** `randevu_olustur` dolu bir saate çağrıldığında randevu oluşturmaz, çakışmanın nedenini açıklar.
+
+![MCP Inspector ile randevu_olustur çakışma cevabı](docs/screenshots/mcp-conflict.png)
 
 ---
 
 ## 7. Ekran Görüntüleri
 
-> Aşağıdaki alanlara uygulamayı yerel ortamınızda çalıştırdıktan sonra aldığınız ekran görüntülerini `docs/screenshots/` klasörüne ekleyerek yerleştirebilirsiniz.
+### Ana Sayfa
+![Ana Sayfa](docs/screenshots/home.png)
 
-### Ana Sayfa ve Klinik/Hizmet Listesi
-<!-- ![Ana Sayfa](docs/screenshots/home.png) -->
+### Klinik Hizmetleri
+![Hizmetler](docs/screenshots/services.png)
 
-### Randevu Alma (Dinamik REST API Saat Seçici)
-<!-- ![Randevu Alma](docs/screenshots/appointment-booking.png) -->
+### Randevu Alma
+Hizmet ve tarih seçilince uygun hekimler ve boş saatler REST API'den gelir.
+
+![Randevu Alma](docs/screenshots/appointment-booking.png)
+
+### Randevu Onayı (Veteriner Girişi)
+![Randevu Onayı](docs/screenshots/appointment-approval.png)
+
+### Evcil Hayvan Detayı, Aşılar ve Muayene Geçmişi
+![Evcil Hayvan Detayı](docs/screenshots/pet-details.png)
 
 ### Admin Paneli ve Ciro Raporu
-<!-- ![Admin Paneli](docs/screenshots/admin-dashboard.png) -->
+![Admin Paneli](docs/screenshots/admin-dashboard.png)
 
-### MCP Inspector / Yapay Zekâ İstemcisi Araç Çağrısı
-<!-- ![MCP Inspector](docs/screenshots/mcp-inspector.png) -->
+MCP Inspector ekran görüntüleri [6. bölümdedir](#6-yapay-zekâ-entegrasyonu--mcp-sunucusu).
+
+---
+
+## 8. Kullanılan Hazır Kaynaklar
+
+- `wwwroot/js/dogrulama-tr.js`: Türkçe ondalık sayı doğrulaması, ders örneğinden (Hafta 6) alınmıştır.
+- Hayvan ikonları: [Phosphor Icons](https://phosphoricons.com) (MIT). Arayüz ikonları: [Bootstrap Icons](https://icons.getbootstrap.com) (MIT).
+- Yazı tipleri: Manrope ve Figtree (SIL Open Font License).
