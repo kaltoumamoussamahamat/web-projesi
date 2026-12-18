@@ -1,0 +1,236 @@
+/* Yazı tipleri (ikonlarla aynı CDN). İnternet yoksa bilgisayarın kendi yazı tipi kullanılır. */
+@import url("https://cdn.jsdelivr.net/npm/@fontsource-variable/manrope@5/index.css");
+@import url("https://cdn.jsdelivr.net/npm/@fontsource-variable/figtree@5/index.css");
+
+/* Sitenin renkleri: tasarımı değiştirmek için yalnızca bu satırları değiştirmek yeterli */
+:root {
+    --vet-primary: #14305c;        /* lacivert: menü, düğmeler, başlıklar */
+    --vet-primary-dark: #0c2144;   /* düğmenin üzerine gelince */
+    --vet-accent: #ff8066;         /* mercan: en önemli düğme ve çizgiler */
+    --vet-soft: #e3eaf5;           /* açık mavi: etiketler */
+    --vet-card: #f1f4f9;           /* kart zemini */
+    --vet-ink: #14233f;            /* yazı rengi */
+}
+
+body {
+    font-family: "Figtree Variable", "Segoe UI", sans-serif;
+    color: var(--vet-ink);
+    background-color: #fff;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+}
+
+h1, h2, h3, h4, h5, .navbar-brand {
+    font-family: "Manrope Variable", "Segoe UI", sans-serif;
+}
+
+main {
+    flex: 1;
+}
+
+footer {
+    background-color: var(--vet-card);
+}
+
+/* Geniş ekranda sayfa genişliği */
+@media (min-width: 1200px) {
+    .container {
+        max-width: 1240px;
+    }
+}
+
+/* --- Menü --- */
+.navbar-vet {
+    background-color: var(--vet-primary);
+}
+
+.navbar-vet .nav-link {
+    color: #fff;
+    white-space: nowrap;
+}
+
+.navbar-vet .nav-link:hover,
+.navbar-vet .bi-heart-pulse-fill {
+    color: var(--vet-accent);
+}
+
+/* --- Ana sayfa başlığı: solda yazı, sağda fotoğraf --- */
+.hero-section {
+    background-color: var(--vet-primary);
+    color: #fff;
+}
+
+.hero-text {
+    padding: 2rem 0.75rem;
+}
+
+.hero-photo {
+    display: block;
+    width: 100%;
+    height: 240px;
+    object-fit: cover;
+    object-position: 50% 35%;
+}
+
+@media (min-width: 992px) {
+    .hero-section {
+        display: grid;
+        grid-template-columns: 56% 44%;
+        align-items: center;
+    }
+
+    .hero-text {
+        /* yazı, sayfanın geri kalanıyla aynı hizada başlasın */
+        padding-left: max(1.5rem, calc(50vw - 616px));
+        padding-right: 2.5rem;
+    }
+
+    .hero-text h1 {
+        font-size: 2.5rem;
+    }
+
+    .hero-photo {
+        height: 360px;
+        object-position: 50% 28%;
+    }
+}
+
+/* Klinik, veteriner ve hizmet sayıları: tıklanınca ilgili sayfayı açar */
+.stat {
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
+    padding: 0.9rem 1.25rem;
+    border-radius: 0.75rem;
+    background-color: var(--vet-soft);
+    color: var(--vet-primary);
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.stat:hover {
+    background-color: var(--vet-primary);
+    color: #fff;
+}
+
+.stat .bi {
+    font-size: 1.5rem;
+}
+
+.stat strong {
+    font-family: "Manrope Variable", "Segoe UI", sans-serif;
+    font-size: 2rem;
+    line-height: 1;
+}
+
+/* --- Bootstrap'in yeşili yerine sitenin laciverti ---
+   "Onaylandı" etiketi (bg-success) bilerek yeşil kalır. */
+.text-success {
+    color: var(--vet-primary) !important;
+}
+
+.text-accent {
+    color: #d1492e;
+}
+
+.bg-success-subtle {
+    background-color: var(--vet-soft) !important;
+}
+
+.btn {
+    border-radius: 0.5rem;
+}
+
+.btn-success {
+    --bs-btn-bg: var(--vet-primary);
+    --bs-btn-border-color: var(--vet-primary);
+    --bs-btn-hover-bg: var(--vet-primary-dark);
+    --bs-btn-hover-border-color: var(--vet-primary-dark);
+    --bs-btn-active-bg: var(--vet-primary-dark);
+}
+
+.btn-outline-success {
+    --bs-btn-color: var(--vet-primary);
+    --bs-btn-border-color: var(--vet-primary);
+    --bs-btn-hover-bg: var(--vet-primary);
+    --bs-btn-hover-border-color: var(--vet-primary);
+    --bs-btn-active-bg: var(--vet-primary);
+}
+
+.btn-accent {
+    --bs-btn-color: #1a0d0a;
+    --bs-btn-bg: var(--vet-accent);
+    --bs-btn-hover-color: #1a0d0a;
+    --bs-btn-hover-bg: #ff9a85;
+    --bs-btn-active-bg: #ff9a85;
+    font-weight: 600;
+}
+
+/* --- Kartlar --- */
+.card {
+    border-radius: 0.75rem;
+}
+
+.card-hover {
+    background-color: var(--vet-card);
+    border: 0;
+    border-top: 4px solid var(--vet-accent);
+    border-radius: 0;
+}
+
+.card-hover:hover {
+    background-color: var(--vet-soft);
+}
+
+.slot-btn {
+    min-width: 74px;
+}
+
+.slot-btn.active {
+    background-color: var(--vet-primary) !important;
+    color: #fff !important;
+}
+
+/* Muayene notu kartı da lacivert olsun */
+.card-header.bg-primary {
+    background-color: var(--vet-primary) !important;
+}
+
+.card.border-primary {
+    border-color: var(--vet-primary) !important;
+}
+
+/* --- Resimler --- */
+.pet-avatar {
+    flex: none;
+    width: 76px;
+    height: 76px;
+    border-radius: 0.75rem;
+    overflow: hidden;
+}
+
+.pet-avatar-lg {
+    flex: none;
+    width: 160px;
+    height: 160px;
+    border-radius: 0.75rem;
+    overflow: hidden;
+}
+
+.pet-avatar img,
+.pet-avatar-lg img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+/* Giriş ve kayıt sayfasında formun yanındaki fotoğraf */
+.form-photo {
+    width: 100%;
+    height: 100%;
+    max-height: 620px;
+    object-fit: cover;
+    object-position: 50% 35%;
+    border-radius: 0.75rem;
+}
