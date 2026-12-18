@@ -12,6 +12,13 @@ public interface IVeterinarianQueryService
 public interface IAppointmentService
 {
     Task<ServiceResult<AppointmentDto>> CreateAppointmentAsync(string currentUserId, bool isAdmin, CreateAppointmentRequestDto request);
+    Task<ServiceResult<AppointmentDto>> UpdateAppointmentAsync(
+        int appointmentId,
+        DateOnly date,
+        TimeOnly startTime,
+        string? ownerNotes,
+        string currentUserId,
+        bool isAdmin);
     Task<ServiceResult<AppointmentDto>> CreateAppointmentByPetNameAsync(
         string currentUserId,
         bool isAdmin,

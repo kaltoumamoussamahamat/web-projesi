@@ -52,71 +52,12 @@ public class AppointmentService : IAppointmentService
         if (!vet.VeterinarianServices.Any(vs => vs.ServiceId == service.Id))
             return ServiceResult<AppointmentDto>.Fail($"{vet.FullName}, '{service.Name}' hizmetini vermemektedir.", 400);
 
-        var today = DateOnly.FromDateTime(DateTime.Today);
-        var nowTime = TimeOnly.FromDateTime(DateTime.Now);
+        var endTime = request.StartTime.AddMinutes(service.DurationMinutes);
 
-        if (request.AppointmentDate < today || (request.AppointmentDate == today && request.StartTime <= nowTime))
-            return ServiceResult<AppointmentDto>.Fail("Geçmiş bir tarih veya saat için randevu oluşturulamaz.", 400);
-
-        var endSpan = request.StartTime.ToTimeSpan().Add(TimeSpan.FromMinutes(service.DurationMinutes));
-        if (endSpan >= TimeSpan.FromHours(24))
-            return ServiceResult<AppointmentDto>.Fail("Randevu bitiş saati gün sınırını aşmaktadır.", 400);
-
-        var endTime = TimeOnly.FromTimeSpan(endSpan);
-
-        if (request.StartTime < service.Clinic.OpeningTime || endTime > service.Clinic.ClosingTime)
-        {
-            return ServiceResult<AppointmentDto>.Fail(
-                $"Seçilen saat ({request.StartTime:HH:mm} - {endTime:HH:mm}), kliniğin çalışma saatleri ({service.Clinic.OpeningTime:HH:mm} - {service.Clinic.ClosingTime:HH:mm}) dışındadır.",
-                400);
-        }
-
-        var dayOfWeek = request.AppointmentDate.DayOfWeek;
-        var fitsAvailability = vet.Availabilities.Any(a =>
-            a.DayOfWeek == dayOfWeek &&
-            a.StartTime <= request.StartTime &&
-            a.EndTime >= endTime);
-
-        if (!fitsAvailability)
-        {
-            return ServiceResult<AppointmentDto>.Fail(
-                $"{vet.FullName}, {dayOfWeek.ToTurkishDayName()} günü {request.StartTime:HH:mm} - {endTime:HH:mm} ({service.DurationMinutes} dk) aralığında müsait değildir.",
-                409);
-        }
-
-        var vetConflict = await _context.Appointments
-            .AsNoTracking()
-            .FirstOrDefaultAsync(a =>
-                a.VeterinarianId == vet.Id &&
-                a.AppointmentDate == request.AppointmentDate &&
-                a.Status != AppointmentStatus.Reddedildi &&
-                a.Status != AppointmentStatus.IptalEdildi &&
-                a.StartTime < endTime &&
-                request.StartTime < a.EndTime);
-
-        if (vetConflict != null)
-        {
-            return ServiceResult<AppointmentDto>.Fail(
-                $"Saat çakışması: {vet.FullName} için {vetConflict.StartTime:HH:mm} - {vetConflict.EndTime:HH:mm} arasında başka bir randevu bulunmaktadır. '{service.Name}' hizmeti {service.DurationMinutes} dakika sürmektedir.",
-                409);
-        }
-
-        var petConflict = await _context.Appointments
-            .AsNoTracking()
-            .FirstOrDefaultAsync(a =>
-                a.PetId == pet.Id &&
-                a.AppointmentDate == request.AppointmentDate &&
-                a.Status != AppointmentStatus.Reddedildi &&
-                a.Status != AppointmentStatus.IptalEdildi &&
-                a.StartTime < endTime &&
-                request.StartTime < a.EndTime);
-
-        if (petConflict != null)
-        {
-            return ServiceResult<AppointmentDto>.Fail(
-                $"{pet.Name} için {petConflict.StartTime:HH:mm} - {petConflict.EndTime:HH:mm} arasında zaten aktif bir randevu bulunmaktadır.",
-                409);
-        }
+        var error = await CheckTimeAsync(
+            service.Clinic, vet, pet.Id, request.AppointmentDate, request.StartTime, service.DurationMinutes);
+        if (error != null)
+            return error;
 
         var appointment = new Appointment
         {
@@ -139,6 +80,107 @@ public class AppointmentService : IAppointmentService
 
         var dto = MapToDto(appointment, service.Clinic.Name, pet.Name, pet.Owner?.FullName ?? string.Empty, vet.FullName, service.Name);
         return ServiceResult<AppointmentDto>.Ok(dto, 201);
+    }
+
+    public async Task<ServiceResult<AppointmentDto>> UpdateAppointmentAsync(
+        int appointmentId,
+        DateOnly date,
+        TimeOnly startTime,
+        string? ownerNotes,
+        string currentUserId,
+        bool isAdmin)
+    {
+        var appointment = await _context.Appointments
+            .Include(a => a.Clinic)
+            .Include(a => a.Pet)!.ThenInclude(p => p!.Owner)
+            .Include(a => a.Service)
+            .Include(a => a.Veterinarian)!.ThenInclude(v => v!.Availabilities)
+            .FirstOrDefaultAsync(a => a.Id == appointmentId);
+
+        if (appointment == null)
+            return ServiceResult<AppointmentDto>.Fail("Randevu bulunamadı.", 404);
+
+        if (!isAdmin && appointment.Pet!.OwnerId != currentUserId)
+            return ServiceResult<AppointmentDto>.Fail("Bu randevuyu düzenleme yetkiniz yok.", 403);
+
+        if (appointment.Status != AppointmentStatus.Bekliyor)
+            return ServiceResult<AppointmentDto>.Fail("Yalnızca 'Bekliyor' durumundaki randevular düzenlenebilir.", 400);
+
+        if (ownerNotes?.Length > 500)
+            return ServiceResult<AppointmentDto>.Fail("Not en fazla 500 karakter olabilir.", 400);
+
+        var error = await CheckTimeAsync(
+            appointment.Clinic!, appointment.Veterinarian!, appointment.PetId,
+            date, startTime, appointment.DurationMinutes, appointment.Id);
+        if (error != null)
+            return error;
+
+        appointment.AppointmentDate = date;
+        appointment.StartTime = startTime;
+        appointment.EndTime = startTime.AddMinutes(appointment.DurationMinutes);
+        appointment.OwnerNotes = ownerNotes?.Trim();
+        await _context.SaveChangesAsync();
+
+        return ServiceResult<AppointmentDto>.Ok(MapToDto(
+            appointment,
+            appointment.Clinic!.Name,
+            appointment.Pet!.Name,
+            appointment.Pet.Owner?.FullName ?? string.Empty,
+            appointment.Veterinarian!.FullName,
+            appointment.Service!.Name));
+    }
+
+    // Randevu saati kuralları. Hem yeni randevu hem düzenleme bu metodu kullanır.
+    // Saat uygunsa null, değilse nedenini anlatan hatayı döndürür.
+    // appointmentId: düzenlemede randevunun kendisiyle çakışmış sayılmaması için.
+    private async Task<ServiceResult<AppointmentDto>?> CheckTimeAsync(
+        Clinic clinic,
+        Veterinarian vet,
+        int petId,
+        DateOnly date,
+        TimeOnly startTime,
+        int durationMinutes,
+        int appointmentId = 0)
+    {
+        // 1. Geçmiş bir zaman olamaz
+        if (date.ToDateTime(startTime) <= DateTime.Now)
+            return ServiceResult<AppointmentDto>.Fail("Geçmiş bir tarih veya saat için randevu alınamaz.", 400);
+
+        // 2. Klinik açık olmalı (bitiş < başlangıç ise randevu gece yarısını aşıyor demektir)
+        var endTime = startTime.AddMinutes(durationMinutes);
+        if (endTime < startTime || startTime < clinic.OpeningTime || endTime > clinic.ClosingTime)
+            return ServiceResult<AppointmentDto>.Fail(
+                $"Seçilen saat, kliniğin çalışma saatleri ({clinic.OpeningTime:HH:mm} - {clinic.ClosingTime:HH:mm}) dışındadır.", 400);
+
+        // 3. Hekim o gün ve saatte müsait olmalı
+        var isAvailable = vet.IsActive && vet.Availabilities.Any(a =>
+            a.DayOfWeek == date.DayOfWeek &&
+            a.StartTime <= startTime &&
+            a.EndTime >= endTime);
+
+        if (!isAvailable)
+            return ServiceResult<AppointmentDto>.Fail(
+                $"{vet.FullName}, {date.DayOfWeek.ToTurkishDayName()} günü {startTime:HH:mm} - {endTime:HH:mm} aralığında müsait değildir.", 409);
+
+        // 4. Hekimin veya hayvanın aynı saatte başka randevusu olmamalı
+        // İki aralık çakışır: birinin başlangıcı diğerinin bitişinden önceyse (iki yönde de)
+        var conflict = await _context.Appointments.FirstOrDefaultAsync(a =>
+            a.Id != appointmentId &&
+            (a.VeterinarianId == vet.Id || a.PetId == petId) &&
+            a.AppointmentDate == date &&
+            a.Status != AppointmentStatus.Reddedildi &&
+            a.Status != AppointmentStatus.IptalEdildi &&
+            a.StartTime < endTime &&
+            startTime < a.EndTime);
+
+        if (conflict != null)
+        {
+            var who = conflict.VeterinarianId == vet.Id ? vet.FullName : "Evcil hayvanınız";
+            return ServiceResult<AppointmentDto>.Fail(
+                $"Saat çakışması: {who} için {conflict.StartTime:HH:mm} - {conflict.EndTime:HH:mm} arasında başka bir randevu bulunmaktadır. Seçilen hizmet {durationMinutes} dakika sürmektedir.", 409);
+        }
+
+        return null;
     }
 
     public async Task<ServiceResult<AppointmentDto>> CreateAppointmentByPetNameAsync(
@@ -259,6 +301,15 @@ public class AppointmentService : IAppointmentService
             if (!isAdmin && !isAssignedVet)
                 return ServiceResult<AppointmentDto>.Fail("Randevu onaylama, reddetme veya tamamlama yetkisi yalnızca Admin ve ilgili Veteriner hekime aittir.", 403);
         }
+
+        // Onaylama ve reddetme yalnızca bekleyen randevuda, iptal ise bekleyen veya onaylanmış randevuda yapılır.
+        var isPending = appointment.Status == AppointmentStatus.Bekliyor;
+        var canCancel = isPending || appointment.Status == AppointmentStatus.Onaylandi;
+        var isAllowed = newStatus == AppointmentStatus.IptalEdildi ? canCancel : isPending;
+
+        if (!isAllowed)
+            return ServiceResult<AppointmentDto>.Fail(
+                $"'{appointment.Status.ToTurkishLabel()}' durumundaki randevu için bu işlem yapılamaz.", 400);
 
         appointment.Status = newStatus;
         if (!string.IsNullOrWhiteSpace(reason))
